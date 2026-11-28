@@ -1,4 +1,3 @@
-
 #include <stdio.h>
 #include <stdbool.h>
 #include "combate.h"
@@ -43,6 +42,8 @@ static Pergunta perguntas[] = {
 #define TOTAL_PERGUNTAS 2
 
 void iniciarCombate(void) {
+    finalizarCombate();
+
     vidaNox = 100;
     vidaTrex = 100;
     perguntaAtual = 0;
@@ -70,7 +71,6 @@ void atualizarCombate(ALLEGRO_EVENT* evento) {
     if (evento->mouse.button != 1)
         return;
 
-    // Se o combate terminou com vitória, verifica o botão da fase 2
     if (terminou) {
 
         if (venceu &&
@@ -82,8 +82,6 @@ void atualizarCombate(ALLEGRO_EVENT* evento) {
 
         return;
     }
-
-    
 
     int x = evento->mouse.x;
     int y = evento->mouse.y;
@@ -148,7 +146,6 @@ void desenharCombate(void) {
         );
     }
 
-    // Barras de vida
     al_draw_filled_rectangle(
         290, 118,
         290 + (354 * vidaNox / 100), 145,
@@ -201,7 +198,6 @@ void desenharCombate(void) {
 
     Pergunta p = perguntas[perguntaAtual];
 
-    // Texto da pergunta: painel superior
     if (fontePergunta) {
         al_draw_text(
             fontePergunta,
@@ -212,7 +208,6 @@ void desenharCombate(void) {
         );
     }
 
-    // Alternativas
     if (fontePergunta) {
 
         for (int i = 0; i < 4; i++) {
@@ -235,13 +230,16 @@ void desenharCombate(void) {
     }
 }
 
-
 bool combateTerminou(void) {
     return terminou;
 }
 
 bool jogadorVenceu(void) {
     return venceu;
+}
+
+bool perdeuCombate(void) {
+    return terminou && !venceu;
 }
 
 bool solicitouFase2(void) {

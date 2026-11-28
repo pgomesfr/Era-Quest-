@@ -7,6 +7,7 @@
 #include <allegro5/allegro_ttf.h>
 #include "combate.h"
 #include "menu.h"
+#include "gameover.h"
 
 typedef struct {
     float x, y, w, h;
@@ -66,21 +67,23 @@ int main() {
     ALLEGRO_FONT* fonte = al_load_ttf_font("C:/Windows/Fonts/arial.ttf", 30, 0);
     ALLEGRO_FONT* fonteTitulo = al_load_ttf_font("C:/Windows/Fonts/arialbd.ttf", 40, 0);
 
-
-
     imagemMenu = al_load_bitmap("menu.png");
 
     if (!imagemMenu) {
         printf("Erro ao carregar menu.png\n");
         return -1;
     }
-    //animacao nox
-    // Tamanho da hitbox do Nox
+
+    TelaGameOver gameover;
+
+    if (!gameover_init(&gameover, "gameover.jpeg", 1920, 1080)) {
+        printf("Erro ao carregar gameover.jpeg\n");
+        return -1;
+    }
+
     float largura = 64;
     float altura = 90;
 
-
-    // Controle da animação
     int frameAtual = 0;
     int linhaAtual = 0;
 
@@ -128,6 +131,7 @@ int main() {
     bool portalLiberado = false;
     bool naTelaBoss = false;
     bool naFase2 = false;
+    bool naGameOver = false;
 
     float gravidade = 0.7;
     float velocidade = 6;
@@ -145,6 +149,25 @@ int main() {
     while (isRodando) {
         ALLEGRO_EVENT evento;
         while (al_get_next_event(fila, &evento)) {
+
+            if (naGameOver &&
+                evento.type != ALLEGRO_EVENT_DISPLAY_CLOSE &&
+                !(evento.type == ALLEGRO_EVENT_KEY_DOWN && evento.keyboard.keycode == ALLEGRO_KEY_ESCAPE)) {
+
+                if (gameover_evento(&gameover, &evento)) {
+                    naGameOver = false;
+                    noMenu = true;
+                    mostrandoInfo = false;
+                    portalLiberado = false;
+                    reliquiaColetada = false;
+                    x = 200;
+                    y = 1000 - altura;
+                    velocidadex = 0;
+                    velocidadey = 0;
+                }
+                continue;
+            }
+
             if (evento.type == ALLEGRO_EVENT_DISPLAY_CLOSE) {
                 isRodando = false;
             }
@@ -182,14 +205,16 @@ int main() {
                         naTelaBoss = false;
                         naFase2 = true;
                     }
+                    else if (perdeuCombate()) {
+                        naTelaBoss = false;
+                        naGameOver = true;
+                    }
                 }
             }
             else if (evento.type == ALLEGRO_EVENT_TIMER) {
-                if (!noMenu && !mostrandoInfo && !naTelaBoss && !naFase2) {
+                if (!noMenu && !mostrandoInfo && !naTelaBoss && !naFase2 && !naGameOver) {
                     ALLEGRO_KEYBOARD_STATE teclado;
                     al_get_keyboard_state(&teclado);
-
-                    
 
                     velocidadex = 0;
 
@@ -202,9 +227,6 @@ int main() {
                         velocidadex = velocidade;
                         olharparaesquerda = false;
                     }
-
-                  
-                    
 
                     if (pisandonochao && al_key_down(&teclado, ALLEGRO_KEY_UP)) {
                         velocidadey = forcadopulo;
@@ -241,31 +263,25 @@ int main() {
                         }
                     }
 
-                    // IDENTIFICAR ESTADO DO NOX
-
                     int novoEstado;
 
                     if (!pisandonochao) {
                         if (velocidadey < 0) {
-                            novoEstado = 1; // Pulando
+                            novoEstado = 1;
                         }
                         else {
-                            novoEstado = 2; // Caindo
+                            novoEstado = 2;
                         }
                     }
                     else {
-                        novoEstado = 0; // No chão
+                        novoEstado = 0;
                     }
-
-                    // TROCAR ANIMAÇÃO
 
                     if (novoEstado != linhaAtual) {
                         linhaAtual = novoEstado;
                         frameAtual = 0;
                         contadorAnimacao = 0;
                     }
-
-                    // ANIMAÇÃO
 
                     if (linhaAtual == 0) {
 
@@ -326,9 +342,13 @@ int main() {
             desenharMenu(imagemMenu);
 
         }
+        else if (naGameOver) {
+
+            gameover_desenhar(&gameover);
+
+        }
         else if (naTelaBoss) {
 
-       
             desenharCombate();
         }
         else if (naFase2) {
@@ -367,7 +387,7 @@ int main() {
                     nox,
 
                     frameAtual * frameLargura,
-                    linhaAtual* frameAltura,
+                    linhaAtual * frameAltura,
                     frameLargura,
                     frameAltura,
 
@@ -414,6 +434,8 @@ int main() {
         al_flip_display();
     }
     finalizarCombate();
+
+    gameover_destroy(&gameover);
 
     if (cenario) al_destroy_bitmap(cenario);
     if (nox) al_destroy_bitmap(nox);
