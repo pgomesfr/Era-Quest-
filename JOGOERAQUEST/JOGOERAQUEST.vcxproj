@@ -70,6 +70,12 @@
     <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
   </ImportGroup>
   <PropertyGroup Label="UserMacros" />
+	<PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
+		<Allegro_AddonImage>true</Allegro_AddonImage>
+		<Allegro_AddonTTF>true</Allegro_AddonTTF>
+		<Allegro_AddonPrimitives>true</Allegro_AddonPrimitives>
+		<Allegro_AddonFont>true</Allegro_AddonFont>
+	</PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <Allegro_AddonImage>true</Allegro_AddonImage>
     <Allegro_AddonTTF>true</Allegro_AddonTTF>
@@ -154,6 +160,7 @@
   <ItemGroup>
     <ClCompile Include="combate.c" />
     <ClCompile Include="JOGOERAQUEST.c" />
+	  <ClCompile Include="menu.c" />
   </ItemGroup>
   <ItemGroup>
     <None Include="packages.config" />
@@ -166,6 +173,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="combate.h" />
+	  <ClInclude Include="menu.h" />
     <ClInclude Include="resource.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

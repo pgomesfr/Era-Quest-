@@ -6,6 +6,7 @@
 #include <allegro5/allegro_font.h>
 #include <allegro5/allegro_ttf.h>
 #include "combate.h"
+#include "menu.h"
 
 typedef struct {
     float x, y, w, h;
@@ -60,10 +61,19 @@ int main() {
     ALLEGRO_BITMAP* dino = al_load_bitmap("dino.png");
     ALLEGRO_BITMAP* boss = al_load_bitmap("boss.jpg");
     ALLEGRO_BITMAP* icone = al_load_bitmap("era_quest.ico");
+    ALLEGRO_BITMAP* imagemMenu = NULL;
 
     ALLEGRO_FONT* fonte = al_load_ttf_font("C:/Windows/Fonts/arial.ttf", 30, 0);
     ALLEGRO_FONT* fonteTitulo = al_load_ttf_font("C:/Windows/Fonts/arialbd.ttf", 40, 0);
 
+
+
+    imagemMenu = al_load_bitmap("menu.png");
+
+    if (!imagemMenu) {
+        printf("Erro ao carregar menu.png\n");
+        return -1;
+    }
     //animacao nox
     // Tamanho da hitbox do Nox
     float largura = 64;
@@ -113,6 +123,7 @@ int main() {
     float botaoY = 205;
     float botaoTamanho = 60;
 
+    bool noMenu = true;
     bool mostrandoInfo = false;
     bool portalLiberado = false;
     bool naTelaBoss = false;
@@ -142,13 +153,29 @@ int main() {
                 isRodando = false;
             }
             else if (evento.type == ALLEGRO_EVENT_MOUSE_BUTTON_DOWN) {
-                if (mostrandoInfo &&
+
+                if (noMenu) {
+
+                    int opcao = clicarMenu(evento.mouse.x, evento.mouse.y);
+
+                    if (opcao == 1) {
+                        noMenu = false;
+                    }
+                    else if (opcao == 3) {
+                        isRodando = false;
+                    }
+
+                }
+                else if (mostrandoInfo &&
                     evento.mouse.x >= botaoX && evento.mouse.x <= botaoX + botaoTamanho &&
                     evento.mouse.y >= botaoY && evento.mouse.y <= botaoY + botaoTamanho) {
+
                     mostrandoInfo = false;
                     portalLiberado = true;
+
                 }
                 else if (naTelaBoss) {
+
                     atualizarCombate(&evento);
 
                     if (solicitouFase2()) {
@@ -158,7 +185,7 @@ int main() {
                 }
             }
             else if (evento.type == ALLEGRO_EVENT_TIMER) {
-                if (!mostrandoInfo && !naTelaBoss && !naFase2) {
+                if (!noMenu && !mostrandoInfo && !naTelaBoss && !naFase2) {
                     ALLEGRO_KEYBOARD_STATE teclado;
                     al_get_keyboard_state(&teclado);
 
@@ -294,7 +321,14 @@ int main() {
             al_set_display_icon(display, icone);
         }
 
-        if (naTelaBoss) {
+        if (noMenu) {
+
+            desenharMenu(imagemMenu);
+
+        }
+        else if (naTelaBoss) {
+
+       
             desenharCombate();
         }
         else if (naFase2) {
@@ -389,6 +423,7 @@ int main() {
     if (fonte) al_destroy_font(fonte);
     if (fonteTitulo) al_destroy_font(fonteTitulo);
     if (cenario2) al_destroy_bitmap(cenario2);
+    al_destroy_bitmap(imagemMenu);
     al_destroy_timer(timer);
     al_destroy_event_queue(fila);
     al_destroy_display(display);
