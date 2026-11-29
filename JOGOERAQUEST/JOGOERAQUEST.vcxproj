@@ -88,6 +88,19 @@
     <Allegro_AddonFont>true</Allegro_AddonFont>
     <Allegro_AddonColor>true</Allegro_AddonColor>
     <Allegro_AddonVideo>true</Allegro_AddonVideo>
+    <Allegro_AddonTTF>true</Allegro_AddonTTF>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
+    <Allegro_AddonImage>true</Allegro_AddonImage>
+    <Allegro_AddonTTF>true</Allegro_AddonTTF>
+    <Allegro_AddonPrimitives>true</Allegro_AddonPrimitives>
+    <Allegro_AddonFont>true</Allegro_AddonFont>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <Allegro_AddonImage>true</Allegro_AddonImage>
+    <Allegro_AddonTTF>true</Allegro_AddonTTF>
+    <Allegro_AddonPrimitives>true</Allegro_AddonPrimitives>
+    <Allegro_AddonFont>true</Allegro_AddonFont>
   </PropertyGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
     <ClCompile>
@@ -159,6 +172,8 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="combate.c" />
+    <ClCompile Include="fase2.c" />
+    <ClCompile Include="jogador.c" />
     <ClCompile Include="gameover.c" />
     <ClCompile Include="JOGOERAQUEST.c" />
     <ClCompile Include="menu.c" />
@@ -170,10 +185,12 @@
     <ResourceCompile Include="resource.rc" />
   </ItemGroup>
   <ItemGroup>
-    <Image Include="..\..\..\..\Downloads\era_quest.ico" />
+    <Image Include="era_quest.ico" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="combate.h" />
+    <ClInclude Include="fase2.h" />
+    <ClInclude Include="jogador.h" />
     <ClInclude Include="gameover.h" />
     <ClInclude Include="menu.h" />
     <ClInclude Include="resource.h" />
