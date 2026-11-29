@@ -172,7 +172,9 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="combate.c" />
+    <ClCompile Include="fase.c" />
     <ClCompile Include="fase2.c" />
+    <ClCompile Include="fase3.c" />
     <ClCompile Include="jogador.c" />
     <ClCompile Include="gameover.c" />
     <ClCompile Include="JOGOERAQUEST.c" />
@@ -189,7 +191,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="combate.h" />
-    <ClInclude Include="fase2.h" />
+    <ClInclude Include="fase.h" />
     <ClInclude Include="jogador.h" />
     <ClInclude Include="gameover.h" />
     <ClInclude Include="menu.h" />

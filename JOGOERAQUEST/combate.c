@@ -12,7 +12,7 @@ static ALLEGRO_FONT* fontePergunta = NULL;
 static ALLEGRO_FONT* fonteResposta = NULL;
 
 static int vidaNox = 100;
-static int vidaTrex = 100;
+static int vidaBoss = 100;
 
 static int perguntaAtual = 0;
 
@@ -21,16 +21,26 @@ static bool venceu = false;
 static bool proximaFaseSolicitada = false;
 
 static int faseAtual = 1;
-static ALLEGRO_BITMAP* anubis = NULL;
+static ALLEGRO_BITMAP* spriteBoss = NULL;
 static ALLEGRO_BITMAP* cenarioBoss = NULL; /* pertence a fase, nao destruir aqui */
 static ALLEGRO_BITMAP* spriteNox = NULL;   /* pertence ao main, nao destruir aqui */
 
-/* Animacoes do anubis.png: cada linha e uma animacao */
-#define ANUBIS_FRAME_L 210
-#define ANUBIS_FRAME_A 150
-enum { ANUBIS_PARADO, ANUBIS_ATAQUE, ANUBIS_DANO, ANUBIS_MORTE };
-static const int anubisFrames[] = { 9, 9, 3, 6 };
-static int animacaoAnubis = ANUBIS_PARADO;
+/* Bosses animados (fases 2 e 3). Cada linha do sprite sheet e uma animacao. */
+enum { BOSS_PARADO, BOSS_ATAQUE, BOSS_DANO, BOSS_MORTE };
+
+typedef struct {
+    const char* nome;
+    const char* arquivo;
+    int frameLargura, frameAltura;
+    int frames[4];      /* quantidade de quadros por animacao */
+    float x, y, escala; /* posicao e tamanho na tela */
+} Chefe;
+
+static const Chefe anubis = { "ANUBIS", "anubis.png", 210, 150, { 9, 9, 3, 6 }, 1130, 190, 3.0f };
+static const Chefe zeus = { "ZEUS", "zeus.png", 230, 170, { 11, 7, 6, 7 }, 1008, -4, 3.8f };
+
+static const Chefe* chefe = &anubis;
+static int animacaoBoss = BOSS_PARADO;
 static double inicioAnimacao = 0;
 
 typedef struct {
@@ -65,12 +75,35 @@ static Pergunta perguntasFase2[] = {
     }
 };
 
-static Pergunta* perguntas = perguntasFase1;
+/* Uma pergunta para cada reliquia da fase */
+static Pergunta perguntasFase3[] = {
+    {
+        "Na tecnica das figuras negras, como as figuras aparecem no vaso?",
+        {"Brancas sobre fundo preto", "Pretas sobre a argila avermelhada", "Douradas sobre fundo azul", "Verdes sobre fundo branco"},
+        1
+    },
+    {
+        "Como se chamava a formacao em que os hoplitas lutavam lado a lado?",
+        {"Legiao", "Cavalaria", "Falange", "Frota"},
+        2
+    },
+    {
+        "O gladio, encontrado na fase, era a espada curta de quais soldados?",
+        {"Romanos", "Egipcios", "Persas", "Vikings"},
+        0
+    }
+};
 
-#define TOTAL_PERGUNTAS 2
+static Pergunta* perguntas = perguntasFase1;
+static int totalPerguntas = 2;
+
+/* Com 2 perguntas cada resposta vale 50 de vida; com 3, vale 34 */
+static int dano(void) {
+    return (100 + totalPerguntas - 1) / totalPerguntas;
+}
 
 static void tocarAnimacao(int animacao) {
-    animacaoAnubis = animacao;
+    animacaoBoss = animacao;
     inicioAnimacao = al_get_time();
 }
 
@@ -78,7 +111,7 @@ void iniciarCombate(int fase, ALLEGRO_BITMAP* cenarioFase, ALLEGRO_BITMAP* nox) 
     finalizarCombate();
 
     vidaNox = 100;
-    vidaTrex = 100;
+    vidaBoss = 100;
     perguntaAtual = 0;
 
     terminou = false;
@@ -88,16 +121,25 @@ void iniciarCombate(int fase, ALLEGRO_BITMAP* cenarioFase, ALLEGRO_BITMAP* nox) 
     faseAtual = fase;
     cenarioBoss = cenarioFase;
     spriteNox = nox;
-    perguntas = (fase == 2) ? perguntasFase2 : perguntasFase1;
-    tocarAnimacao(ANUBIS_PARADO);
-
-    if (fase == 2) {
-        anubis = al_load_bitmap("anubis.png");
-        if (!anubis)
-            printf("Erro ao carregar anubis.png\n");
+    if (fase == 3) {
+        perguntas = perguntasFase3;
+        totalPerguntas = 3;
+        chefe = &zeus;
     }
     else {
+        perguntas = (fase == 2) ? perguntasFase2 : perguntasFase1;
+        totalPerguntas = 2;
+        chefe = &anubis;
+    }
+    tocarAnimacao(BOSS_PARADO);
+
+    if (fase == 1) {
         fundoCombate = al_load_bitmap("boss.jpg");
+    }
+    else {
+        spriteBoss = al_load_bitmap(chefe->arquivo);
+        if (!spriteBoss)
+            printf("Erro ao carregar %s\n", chefe->arquivo);
     }
 
     fontePergunta = al_load_ttf_font(
@@ -152,20 +194,20 @@ void atualizarCombate(ALLEGRO_EVENT* evento) {
         return;
 
     if (alternativa == perguntas[perguntaAtual].correta) {
-        vidaTrex -= 50;
-        tocarAnimacao(ANUBIS_DANO);
+        vidaBoss -= dano();
+        tocarAnimacao(BOSS_DANO);
 
-        if (vidaTrex <= 0) {
-            vidaTrex = 0;
+        if (vidaBoss <= 0) {
+            vidaBoss = 0;
             terminou = true;
             venceu = true;
-            tocarAnimacao(ANUBIS_MORTE);
+            tocarAnimacao(BOSS_MORTE);
             return;
         }
     }
     else {
-        vidaNox -= 50;
-        tocarAnimacao(ANUBIS_ATAQUE);
+        vidaNox -= dano();
+        tocarAnimacao(BOSS_ATAQUE);
 
         if (vidaNox <= 0) {
             vidaNox = 0;
@@ -177,37 +219,38 @@ void atualizarCombate(ALLEGRO_EVENT* evento) {
 
     perguntaAtual++;
 
-    if (perguntaAtual >= TOTAL_PERGUNTAS) {
+    if (perguntaAtual >= totalPerguntas) {
         terminou = true;
-        venceu = (vidaTrex == 0);
+        venceu = (vidaBoss == 0);
     }
 }
 
-static void desenharAnubis(void) {
-    if (!anubis)
+static void desenharBoss(void) {
+    if (!spriteBoss)
         return;
 
     double tempo = al_get_time() - inicioAnimacao;
     int frame = (int)(tempo * 10); /* 10 quadros por segundo */
 
-    if (animacaoAnubis == ANUBIS_PARADO) {
-        frame %= anubisFrames[ANUBIS_PARADO];
+    if (animacaoBoss == BOSS_PARADO) {
+        frame %= chefe->frames[BOSS_PARADO];
     }
-    else if (frame >= anubisFrames[animacaoAnubis]) {
-        if (animacaoAnubis == ANUBIS_MORTE) {
-            frame = anubisFrames[ANUBIS_MORTE] - 1; /* fica caido */
+    else if (frame >= chefe->frames[animacaoBoss]) {
+        if (animacaoBoss == BOSS_MORTE) {
+            frame = chefe->frames[BOSS_MORTE] - 1; /* fica caido */
         }
         else {
-            tocarAnimacao(ANUBIS_PARADO);
+            tocarAnimacao(BOSS_PARADO);
             frame = 0;
         }
     }
 
     /* o sprite olha para a direita, por isso e espelhado */
-    al_draw_scaled_bitmap(anubis,
-        frame * ANUBIS_FRAME_L, animacaoAnubis * ANUBIS_FRAME_A,
-        ANUBIS_FRAME_L, ANUBIS_FRAME_A,
-        1130, 190, ANUBIS_FRAME_L * 3, ANUBIS_FRAME_A * 3,
+    al_draw_scaled_bitmap(spriteBoss,
+        frame * chefe->frameLargura, animacaoBoss * chefe->frameAltura,
+        chefe->frameLargura, chefe->frameAltura,
+        chefe->x, chefe->y,
+        chefe->frameLargura * chefe->escala, chefe->frameAltura * chefe->escala,
         ALLEGRO_FLIP_HORIZONTAL);
 }
 
@@ -217,8 +260,8 @@ static void desenharCaixa(float x1, float y1, float x2, float y2) {
 }
 
 /* A fase 1 usa o boss.jpg, que ja traz a interface desenhada.
-   Na fase 2 a mesma interface e montada por codigo, nas mesmas posicoes. */
-static void desenharTelaFase2(void) {
+   Nas fases 2 e 3 a mesma interface e montada por codigo, nas mesmas posicoes. */
+static void desenharTelaBoss(void) {
     if (cenarioBoss) {
         al_draw_scaled_bitmap(cenarioBoss,
             0, 0, al_get_bitmap_width(cenarioBoss), al_get_bitmap_height(cenarioBoss),
@@ -231,14 +274,14 @@ static void desenharTelaFase2(void) {
         al_draw_scaled_bitmap(spriteNox, 0, 0, 256, 360, 300, 250, 285, 400, 0);
     }
 
-    desenharAnubis();
+    desenharBoss();
 
     /* molduras das barras de vida */
     al_draw_filled_rectangle(282, 62, 652, 153, al_map_rgba(0, 0, 0, 200));
     al_draw_filled_rectangle(1498, 62, 1850, 153, al_map_rgba(0, 0, 0, 200));
     if (fonteResposta) {
         al_draw_text(fonteResposta, al_map_rgb(255, 255, 255), 290, 76, 0, "NOX");
-        al_draw_text(fonteResposta, al_map_rgb(255, 255, 255), 1842, 76, ALLEGRO_ALIGN_RIGHT, "ANUBIS");
+        al_draw_text(fonteResposta, al_map_rgb(255, 255, 255), 1842, 76, ALLEGRO_ALIGN_RIGHT, chefe->nome);
     }
 
     if (!terminou) {
@@ -255,8 +298,8 @@ static void desenharTelaFase2(void) {
 
 void desenharCombate(void) {
 
-    if (faseAtual == 2)
-        desenharTelaFase2();
+    if (faseAtual != 1)
+        desenharTelaBoss();
 
     if (fundoCombate) {
         al_draw_scaled_bitmap(
@@ -276,7 +319,7 @@ void desenharCombate(void) {
 
     al_draw_filled_rectangle(
         1506, 118,
-        1506 + (336 * vidaTrex / 100), 145,
+        1506 + (336 * vidaBoss / 100), 145,
         al_map_rgb(210, 45, 45)
     );
 
@@ -311,7 +354,8 @@ void desenharCombate(void) {
                 al_map_rgb(255, 255, 255),
                 960, 550,
                 ALLEGRO_ALIGN_CENTER,
-                faseAtual == 1 ? "IR PARA FASE 2" : "IR PARA FASE 3"
+                faseAtual == 1 ? "IR PARA FASE 2" :
+                faseAtual == 2 ? "IR PARA FASE 3" : "CONTINUAR"
             );
         }
 
@@ -379,11 +423,11 @@ void finalizarCombate(void) {
     if (fonteResposta)
         al_destroy_font(fonteResposta);
 
-    if (anubis)
-        al_destroy_bitmap(anubis);
+    if (spriteBoss)
+        al_destroy_bitmap(spriteBoss);
 
     fundoCombate = NULL;
     fontePergunta = NULL;
     fonteResposta = NULL;
-    anubis = NULL;
+    spriteBoss = NULL;
 }

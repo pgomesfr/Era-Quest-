@@ -21,7 +21,13 @@
     <ClCompile Include="combate.c">
       <Filter>Arquivos de Origem</Filter>
     </ClCompile>
+    <ClCompile Include="fase.c">
+      <Filter>Arquivos de Origem</Filter>
+    </ClCompile>
     <ClCompile Include="fase2.c">
+      <Filter>Arquivos de Origem</Filter>
+    </ClCompile>
+    <ClCompile Include="fase3.c">
       <Filter>Arquivos de Origem</Filter>
     </ClCompile>
     <ClCompile Include="jogador.c">
@@ -54,7 +60,7 @@
     <ClInclude Include="combate.h">
       <Filter>Arquivos de Cabeçalho</Filter>
     </ClInclude>
-    <ClInclude Include="fase2.h">
+    <ClInclude Include="fase.h">
       <Filter>Arquivos de Cabeçalho</Filter>
     </ClInclude>
     <ClInclude Include="jogador.h">
