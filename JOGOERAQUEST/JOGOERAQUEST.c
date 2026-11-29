@@ -8,10 +8,12 @@
 #include "combate.h"
 #include "menu.h"
 #include "gameover.h"
+#include "jogador.h"
+#include "fase2.h"
 
-typedef struct {
-    float x, y, w, h;
-} Plataforma;
+/* Para testar: mude para 2 e o botao JOGAR abre direto a fase 2.
+   Antes de entregar, volte para 1. */
+#define FASE_INICIAL 1
 
 static Plataforma plataformas[] = {
     {342, 385, 289, 85},
@@ -28,12 +30,6 @@ static Plataforma plataformas[] = {
 #define TOTAL_PLATAFORMAS (int)(sizeof(plataformas) / sizeof(plataformas[0]))
 #define PLATAFORMA_RELIQUIA 4
 #define LARGURA_RELIQUIA 100
-#define ALTURA_BOSS 650
-
-static bool colide(float x, float y, float w, float h, Plataforma p) {
-    return x + w > p.x && x < p.x + p.w &&
-        y + h > p.y && y < p.y + p.h;
-}
 
 int main() {
     al_init();
@@ -55,18 +51,22 @@ int main() {
     al_register_event_source(fila, al_get_mouse_event_source());
     al_register_event_source(fila, al_get_timer_event_source(timer));
 
+    /* So ficam na memoria as imagens da fase em uso */
     ALLEGRO_BITMAP* cenario = al_load_bitmap("cenario.jpeg");
-    ALLEGRO_BITMAP* cenario2 = al_load_bitmap("cenario2.jpeg");
     ALLEGRO_BITMAP* nox = al_load_bitmap("nox.png");
     ALLEGRO_BITMAP* reliquia = al_load_bitmap("reliquia.png");
-    ALLEGRO_BITMAP* dino = al_load_bitmap("dino.png");
-    ALLEGRO_BITMAP* boss = al_load_bitmap("boss.jpg");
     ALLEGRO_BITMAP* icone = al_load_bitmap("era_quest.ico");
     ALLEGRO_BITMAP* imagemMenu = NULL;
+
+    if (icone) {
+        al_set_display_icon(display, icone);
+        al_destroy_bitmap(icone);
+    }
 
     ALLEGRO_FONT* fonte = al_load_ttf_font("C:/Windows/Fonts/arial.ttf", 30, 0);
     ALLEGRO_FONT* fonteTitulo = al_load_ttf_font("C:/Windows/Fonts/arialbd.ttf", 40, 0);
 
+    /* Menu e game over sao telas grandes: so ficam carregados enquanto aparecem */
     imagemMenu = al_load_bitmap("menu.png");
 
     if (!imagemMenu) {
@@ -74,29 +74,11 @@ int main() {
         return -1;
     }
 
-    TelaGameOver gameover;
+    TelaGameOver gameover = { 0 };
+    bool gameoverCarregado = false;
 
-    if (!gameover_init(&gameover, "gameover.jpeg", 1920, 1080)) {
-        printf("Erro ao carregar gameover.jpeg\n");
-        return -1;
-    }
-
-    float largura = 64;
-    float altura = 90;
-
-    int frameAtual = 0;
-    int linhaAtual = 0;
-
-    int contadorAnimacao = 0;
-    int velocidadeAnimacao = 5;
-
-    int frameLargura = 256;
-    int frameAltura = 360;
-
-    float x = 200;
-    float y = 1000 - altura;
-    float velocidadex = 0;
-    float velocidadey = 0;
+    Jogador jogador;
+    jogadorResetar(&jogador, 200, 1000 - ALTURA_NOX);
 
     float reliquiaOriginalLargura = 0;
     float reliquiaOriginalAltura = 0;
@@ -131,39 +113,43 @@ int main() {
     bool portalLiberado = false;
     bool naTelaBoss = false;
     bool naFase2 = false;
+    bool naFase3 = false;
     bool naGameOver = false;
 
-    float gravidade = 0.7;
-    float velocidade = 6;
-    float forcadopulo = -24;
-
-    float larguraDesenho = 152;
-    float alturaDesenho = 135;
-
-    bool pisandonochao = false;
-    bool olharparaesquerda = false;
     bool isRodando = true;
 
     al_start_timer(timer);
 
     while (isRodando) {
         ALLEGRO_EVENT evento;
+        al_wait_for_event(fila, NULL);
         while (al_get_next_event(fila, &evento)) {
 
             if (naGameOver &&
                 evento.type != ALLEGRO_EVENT_DISPLAY_CLOSE &&
                 !(evento.type == ALLEGRO_EVENT_KEY_DOWN && evento.keyboard.keycode == ALLEGRO_KEY_ESCAPE)) {
 
-                if (gameover_evento(&gameover, &evento)) {
+                if (gameoverCarregado && gameover_evento(&gameover, &evento)) {
                     naGameOver = false;
                     noMenu = true;
                     mostrandoInfo = false;
                     portalLiberado = false;
                     reliquiaColetada = false;
-                    x = 200;
-                    y = 1000 - altura;
-                    velocidadex = 0;
-                    velocidadey = 0;
+                    naTelaBoss = false;
+                    naFase2 = false;
+                    naFase3 = false;
+                    fase2Finalizar();
+                    if (!cenario) cenario = al_load_bitmap("cenario.jpeg");
+                    if (!reliquia) reliquia = al_load_bitmap("reliquia.png");
+                    jogadorResetar(&jogador, 200, 1000 - ALTURA_NOX);
+
+                    gameover_destroy(&gameover);
+                    gameoverCarregado = false;
+                    imagemMenu = al_load_bitmap("menu.png");
+                    if (!imagemMenu) {
+                        printf("Erro ao carregar menu.png\n");
+                        isRodando = false;
+                    }
                 }
                 continue;
             }
@@ -183,6 +169,12 @@ int main() {
 
                     if (opcao == 1) {
                         noMenu = false;
+                        al_destroy_bitmap(imagemMenu);
+                        imagemMenu = NULL;
+                        if (FASE_INICIAL == 2) {
+                            naFase2 = fase2Iniciar(&jogador);
+                            isRodando = naFase2;
+                        }
                     }
                     else if (opcao == 3) {
                         isRodando = false;
@@ -201,140 +193,83 @@ int main() {
 
                     atualizarCombate(&evento);
 
-                    if (solicitouFase2()) {
+                    if (solicitouProximaFase()) {
                         naTelaBoss = false;
-                        naFase2 = true;
+                        finalizarCombate();
+
+                        if (!naFase2) {
+                            /* terminou a fase 1: libera as imagens dela */
+                            if (cenario) al_destroy_bitmap(cenario);
+                            if (reliquia) al_destroy_bitmap(reliquia);
+                            cenario = NULL;
+                            reliquia = NULL;
+                            naFase2 = fase2Iniciar(&jogador);
+                            isRodando = naFase2;
+                        }
+                        else {
+                            naFase2 = false;
+                            naFase3 = true;
+                            fase2Finalizar();
+                        }
                     }
                     else if (perdeuCombate()) {
                         naTelaBoss = false;
                         naGameOver = true;
+                        finalizarCombate();
                     }
+                }
+                else if (naFase2) {
+                    fase2Clique(evento.mouse.x, evento.mouse.y);
                 }
             }
             else if (evento.type == ALLEGRO_EVENT_TIMER) {
-                if (!noMenu && !mostrandoInfo && !naTelaBoss && !naFase2 && !naGameOver) {
+                if (!noMenu && !mostrandoInfo && !naTelaBoss && !naFase3 && !naGameOver) {
                     ALLEGRO_KEYBOARD_STATE teclado;
                     al_get_keyboard_state(&teclado);
 
-                    velocidadex = 0;
+                    bool esquerda = al_key_down(&teclado, ALLEGRO_KEY_LEFT);
+                    bool direita = al_key_down(&teclado, ALLEGRO_KEY_RIGHT);
+                    bool pular = al_key_down(&teclado, ALLEGRO_KEY_UP);
 
-                    if (al_key_down(&teclado, ALLEGRO_KEY_LEFT)) {
-                        velocidadex = -velocidade;
-                        olharparaesquerda = true;
-                    }
+                    if (naFase2) {
+                        ResultadoFase2 resultado = fase2Atualizar(&jogador, esquerda, direita, pular);
 
-                    if (al_key_down(&teclado, ALLEGRO_KEY_RIGHT)) {
-                        velocidadex = velocidade;
-                        olharparaesquerda = false;
-                    }
-
-                    if (pisandonochao && al_key_down(&teclado, ALLEGRO_KEY_UP)) {
-                        velocidadey = forcadopulo;
-                    }
-
-                    velocidadey += gravidade;
-
-                    x += velocidadex;
-                    for (int i = 0; i < TOTAL_PLATAFORMAS; i++) {
-                        Plataforma p = plataformas[i];
-                        if (colide(x, y, largura, altura, p)) {
-                            if (velocidadex > 0) {
-                                x = p.x - largura;
-                            }
-                            else if (velocidadex < 0) {
-                                x = p.x + p.w;
-                            }
+                        if (resultado == FASE2_MORREU) {
+                            naGameOver = true;
                         }
-                    }
-
-                    y += velocidadey;
-                    pisandonochao = false;
-                    for (int i = 0; i < TOTAL_PLATAFORMAS; i++) {
-                        Plataforma p = plataformas[i];
-                        if (colide(x, y, largura, altura, p)) {
-                            if (velocidadey > 0) {
-                                y = p.y - altura;
-                                pisandonochao = true;
-                            }
-                            else if (velocidadey < 0) {
-                                y = p.y + p.h;
-                            }
-                            velocidadey = 0;
-                        }
-                    }
-
-                    int novoEstado;
-
-                    if (!pisandonochao) {
-                        if (velocidadey < 0) {
-                            novoEstado = 1;
-                        }
-                        else {
-                            novoEstado = 2;
+                        else if (resultado == FASE2_BOSS) {
+                            naTelaBoss = true;
+                            iniciarCombate(2, fase2Cenario(), nox);
                         }
                     }
                     else {
-                        novoEstado = 0;
-                    }
+                        jogadorAtualizar(&jogador, esquerda, direita, pular,
+                            plataformas, TOTAL_PLATAFORMAS);
 
-                    if (novoEstado != linhaAtual) {
-                        linhaAtual = novoEstado;
-                        frameAtual = 0;
-                        contadorAnimacao = 0;
-                    }
-
-                    if (linhaAtual == 0) {
-
-                        if (velocidadex != 0) {
-                            contadorAnimacao++;
-
-                            if (contadorAnimacao >= velocidadeAnimacao) {
-                                frameAtual++;
-
-                                if (frameAtual >= 4) {
-                                    frameAtual = 0;
-                                }
-
-                                contadorAnimacao = 0;
-                            }
-                        }
-                        else {
-                            frameAtual = 0;
-                            contadorAnimacao = 0;
-                        }
-
-                    }
-                    else {
-
-                        if (frameAtual < 3) {
-                            contadorAnimacao++;
-
-                            if (contadorAnimacao >= velocidadeAnimacao) {
-                                frameAtual++;
-                                contadorAnimacao = 0;
+                        if (reliquia && !reliquiaColetada) {
+                            Plataforma areaReliquia = { reliquiaX, reliquiaY, reliquiaLargura, reliquiaAltura };
+                            if (colide(jogador.x, jogador.y, LARGURA_NOX, ALTURA_NOX, areaReliquia)) {
+                                reliquiaColetada = true;
+                                mostrandoInfo = true;
                             }
                         }
 
-                    }
-
-                    if (reliquia && !reliquiaColetada) {
-                        Plataforma areaReliquia = { reliquiaX, reliquiaY, reliquiaLargura, reliquiaAltura };
-                        if (colide(x, y, largura, altura, areaReliquia)) {
-                            reliquiaColetada = true;
-                            mostrandoInfo = true;
+                        if (portalLiberado && colide(jogador.x, jogador.y, LARGURA_NOX, ALTURA_NOX, portal)) {
+                            naTelaBoss = true;
+                            iniciarCombate(1, NULL, nox);
                         }
-                    }
-
-                    if (portalLiberado && colide(x, y, largura, altura, portal)) {
-                        naTelaBoss = true;
-                        iniciarCombate();
                     }
                 }
             }
         }
 
-        if (icone) {
-            al_set_display_icon(display, icone);
+        if (naGameOver && !gameoverCarregado) {
+            fase2Finalizar(); /* libera a fase antes de carregar a proxima tela */
+            gameoverCarregado = gameover_init(&gameover, "gameover.jpeg", 1920, 1080);
+            if (!gameoverCarregado) {
+                printf("Erro ao carregar gameover.jpeg\n");
+                break;
+            }
         }
 
         if (noMenu) {
@@ -353,18 +288,13 @@ int main() {
         }
         else if (naFase2) {
 
+            fase2Desenhar(&jogador, nox, fonte, fonteTitulo);
+        }
+        else if (naFase3) {
+
             al_clear_to_color(al_map_rgb(0, 0, 0));
-
-            if (cenario2) {
-                al_draw_scaled_bitmap(
-                    cenario2,
-                    0, 0,
-                    al_get_bitmap_width(cenario2),
-                    al_get_bitmap_height(cenario2),
-                    0, 0, 1920, 1080, 0
-                );
-            }
-
+            al_draw_text(fonteTitulo, al_map_rgb(255, 215, 0), 960, 520,
+                ALLEGRO_ALIGN_CENTER, "Fase 3: Grécia Antiga (em construção)");
         }
         else {
             al_clear_to_color(al_map_rgb(0, 0, 0));
@@ -381,26 +311,7 @@ int main() {
                     reliquiaX, reliquiaY, reliquiaLargura, reliquiaAltura, 0);
             }
 
-            if (nox) {
-
-                al_draw_scaled_bitmap(
-                    nox,
-
-                    frameAtual * frameLargura,
-                    linhaAtual * frameAltura,
-                    frameLargura,
-                    frameAltura,
-
-                    x - (larguraDesenho - largura) / 2,
-                    y - (alturaDesenho - altura),
-
-                    larguraDesenho,
-                    alturaDesenho,
-
-                    olharparaesquerda ? ALLEGRO_FLIP_HORIZONTAL : 0
-                );
-
-            }
+            jogadorDesenhar(&jogador, nox);
 
             if (portalLiberado) {
                 al_draw_text(fonteTitulo, al_map_rgb(255, 255, 255), 960, 40, ALLEGRO_ALIGN_CENTER, "Portal liberado! Vá até ele.");
@@ -434,18 +345,16 @@ int main() {
         al_flip_display();
     }
     finalizarCombate();
+    fase2Finalizar();
 
     gameover_destroy(&gameover);
 
     if (cenario) al_destroy_bitmap(cenario);
     if (nox) al_destroy_bitmap(nox);
     if (reliquia) al_destroy_bitmap(reliquia);
-    if (dino) al_destroy_bitmap(dino);
-    if (boss) al_destroy_bitmap(boss);
     if (fonte) al_destroy_font(fonte);
     if (fonteTitulo) al_destroy_font(fonteTitulo);
-    if (cenario2) al_destroy_bitmap(cenario2);
-    al_destroy_bitmap(imagemMenu);
+    if (imagemMenu) al_destroy_bitmap(imagemMenu);
     al_destroy_timer(timer);
     al_destroy_event_queue(fila);
     al_destroy_display(display);
