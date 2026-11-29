@@ -9,9 +9,9 @@
 #include "menu.h"
 #include "gameover.h"
 #include "jogador.h"
-#include "fase2.h"
+#include "fase.h"
 
-/* Para testar: mude para 2 e o botao JOGAR abre direto a fase 2.
+/* Para testar: mude para 2 ou 3 e o botao JOGAR abre direto nessa fase.
    Antes de entregar, volte para 1. */
 #define FASE_INICIAL 1
 
@@ -30,6 +30,12 @@ static Plataforma plataformas[] = {
 #define TOTAL_PLATAFORMAS (int)(sizeof(plataformas) / sizeof(plataformas[0]))
 #define PLATAFORMA_RELIQUIA 4
 #define LARGURA_RELIQUIA 100
+
+/* Entra na fase 2 ou 3. Retorna o numero da fase ou 0 se faltar algum arquivo. */
+static int entrarFase(int numero, Jogador* j) {
+    const DadosFase* dados = (numero == 2) ? &dadosFase2 : &dadosFase3;
+    return faseIniciar(dados, j) ? numero : 0;
+}
 
 int main() {
     al_init();
@@ -74,8 +80,10 @@ int main() {
         return -1;
     }
 
-    TelaGameOver gameover = { 0 };
-    bool gameoverCarregado = false;
+    /* A mesma estrutura serve para o game over e para a vitoria:
+       as duas sao uma imagem com um botao que volta ao menu */
+    TelaGameOver telaFim = { 0 };
+    bool telaFimCarregada = false;
 
     Jogador jogador;
     jogadorResetar(&jogador, 200, 1000 - ALTURA_NOX);
@@ -112,8 +120,8 @@ int main() {
     bool mostrandoInfo = false;
     bool portalLiberado = false;
     bool naTelaBoss = false;
-    bool naFase2 = false;
-    bool naFase3 = false;
+    int faseExtra = 0; /* 0 = fase 1; 2 ou 3 = fases seguintes */
+    bool naVitoria = false;
     bool naGameOver = false;
 
     bool isRodando = true;
@@ -125,26 +133,26 @@ int main() {
         al_wait_for_event(fila, NULL);
         while (al_get_next_event(fila, &evento)) {
 
-            if (naGameOver &&
+            if ((naGameOver || naVitoria) &&
                 evento.type != ALLEGRO_EVENT_DISPLAY_CLOSE &&
                 !(evento.type == ALLEGRO_EVENT_KEY_DOWN && evento.keyboard.keycode == ALLEGRO_KEY_ESCAPE)) {
 
-                if (gameoverCarregado && gameover_evento(&gameover, &evento)) {
+                if (telaFimCarregada && gameover_evento(&telaFim, &evento)) {
                     naGameOver = false;
+                    naVitoria = false;
                     noMenu = true;
                     mostrandoInfo = false;
                     portalLiberado = false;
                     reliquiaColetada = false;
                     naTelaBoss = false;
-                    naFase2 = false;
-                    naFase3 = false;
-                    fase2Finalizar();
+                    faseExtra = 0;
+                    faseFinalizar();
                     if (!cenario) cenario = al_load_bitmap("cenario.jpeg");
                     if (!reliquia) reliquia = al_load_bitmap("reliquia.png");
                     jogadorResetar(&jogador, 200, 1000 - ALTURA_NOX);
 
-                    gameover_destroy(&gameover);
-                    gameoverCarregado = false;
+                    gameover_destroy(&telaFim);
+                    telaFimCarregada = false;
                     imagemMenu = al_load_bitmap("menu.png");
                     if (!imagemMenu) {
                         printf("Erro ao carregar menu.png\n");
@@ -171,9 +179,9 @@ int main() {
                         noMenu = false;
                         al_destroy_bitmap(imagemMenu);
                         imagemMenu = NULL;
-                        if (FASE_INICIAL == 2) {
-                            naFase2 = fase2Iniciar(&jogador);
-                            isRodando = naFase2;
+                        if (FASE_INICIAL > 1) {
+                            faseExtra = entrarFase(FASE_INICIAL, &jogador);
+                            isRodando = faseExtra != 0;
                         }
                     }
                     else if (opcao == 3) {
@@ -197,19 +205,24 @@ int main() {
                         naTelaBoss = false;
                         finalizarCombate();
 
-                        if (!naFase2) {
+                        if (faseExtra == 0) {
                             /* terminou a fase 1: libera as imagens dela */
                             if (cenario) al_destroy_bitmap(cenario);
                             if (reliquia) al_destroy_bitmap(reliquia);
                             cenario = NULL;
                             reliquia = NULL;
-                            naFase2 = fase2Iniciar(&jogador);
-                            isRodando = naFase2;
+                            faseExtra = entrarFase(2, &jogador);
+                            isRodando = faseExtra != 0;
+                        }
+                        else if (faseExtra == 2) {
+                            faseExtra = entrarFase(3, &jogador);
+                            isRodando = faseExtra != 0;
                         }
                         else {
-                            naFase2 = false;
-                            naFase3 = true;
-                            fase2Finalizar();
+                            /* derrotou Zeus: fim de jogo com vitoria */
+                            faseExtra = 0;
+                            faseFinalizar();
+                            naVitoria = true;
                         }
                     }
                     else if (perdeuCombate()) {
@@ -218,12 +231,12 @@ int main() {
                         finalizarCombate();
                     }
                 }
-                else if (naFase2) {
-                    fase2Clique(evento.mouse.x, evento.mouse.y);
+                else if (faseExtra != 0) {
+                    faseClique(evento.mouse.x, evento.mouse.y);
                 }
             }
             else if (evento.type == ALLEGRO_EVENT_TIMER) {
-                if (!noMenu && !mostrandoInfo && !naTelaBoss && !naFase3 && !naGameOver) {
+                if (!noMenu && !mostrandoInfo && !naTelaBoss && !naVitoria && !naGameOver) {
                     ALLEGRO_KEYBOARD_STATE teclado;
                     al_get_keyboard_state(&teclado);
 
@@ -231,15 +244,15 @@ int main() {
                     bool direita = al_key_down(&teclado, ALLEGRO_KEY_RIGHT);
                     bool pular = al_key_down(&teclado, ALLEGRO_KEY_UP);
 
-                    if (naFase2) {
-                        ResultadoFase2 resultado = fase2Atualizar(&jogador, esquerda, direita, pular);
+                    if (faseExtra != 0) {
+                        ResultadoFase resultado = faseAtualizar(&jogador, esquerda, direita, pular);
 
-                        if (resultado == FASE2_MORREU) {
+                        if (resultado == FASE_MORREU) {
                             naGameOver = true;
                         }
-                        else if (resultado == FASE2_BOSS) {
+                        else if (resultado == FASE_BOSS) {
                             naTelaBoss = true;
-                            iniciarCombate(2, fase2Cenario(), nox);
+                            iniciarCombate(faseExtra, faseCenario(), nox);
                         }
                     }
                     else {
@@ -263,12 +276,22 @@ int main() {
             }
         }
 
-        if (naGameOver && !gameoverCarregado) {
-            fase2Finalizar(); /* libera a fase antes de carregar a proxima tela */
-            gameoverCarregado = gameover_init(&gameover, "gameover.jpeg", 1920, 1080);
-            if (!gameoverCarregado) {
-                printf("Erro ao carregar gameover.jpeg\n");
+        if ((naGameOver || naVitoria) && !telaFimCarregada) {
+            const char* imagem = naVitoria ? "vitoria.jpg" : "gameover.jpeg";
+
+            faseFinalizar(); /* libera a fase antes de carregar a proxima tela */
+            telaFimCarregada = gameover_init(&telaFim, imagem, 1920, 1080);
+            if (!telaFimCarregada) {
+                printf("Erro ao carregar %s\n", imagem);
                 break;
+            }
+
+            if (naVitoria) {
+                /* posicao do botao VOLTE AO MENU na imagem de vitoria */
+                telaFim.btn_x1 = 1920 * 0.311f;
+                telaFim.btn_x2 = 1920 * 0.691f;
+                telaFim.btn_y1 = 1080 * 0.853f;
+                telaFim.btn_y2 = 1080 * 0.962f;
             }
         }
 
@@ -277,24 +300,18 @@ int main() {
             desenharMenu(imagemMenu);
 
         }
-        else if (naGameOver) {
+        else if (naGameOver || naVitoria) {
 
-            gameover_desenhar(&gameover);
+            gameover_desenhar(&telaFim);
 
         }
         else if (naTelaBoss) {
 
             desenharCombate();
         }
-        else if (naFase2) {
+        else if (faseExtra != 0) {
 
-            fase2Desenhar(&jogador, nox, fonte, fonteTitulo);
-        }
-        else if (naFase3) {
-
-            al_clear_to_color(al_map_rgb(0, 0, 0));
-            al_draw_text(fonteTitulo, al_map_rgb(255, 215, 0), 960, 520,
-                ALLEGRO_ALIGN_CENTER, "Fase 3: Grécia Antiga (em construção)");
+            faseDesenhar(&jogador, nox, fonte, fonteTitulo);
         }
         else {
             al_clear_to_color(al_map_rgb(0, 0, 0));
@@ -345,9 +362,9 @@ int main() {
         al_flip_display();
     }
     finalizarCombate();
-    fase2Finalizar();
+    faseFinalizar();
 
-    gameover_destroy(&gameover);
+    gameover_destroy(&telaFim);
 
     if (cenario) al_destroy_bitmap(cenario);
     if (nox) al_destroy_bitmap(nox);
