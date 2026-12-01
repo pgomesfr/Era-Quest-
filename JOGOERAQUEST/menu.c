@@ -14,17 +14,21 @@ void desenharMenu(ALLEGRO_BITMAP* imagemMenu) {
     );
 }
 
-
 int clicarMenu(int mouseX, int mouseY) {
 
-    // Botão JOGAR
-    if (mouseX >= 640 && mouseX <= 1280 &&
-        mouseY >= 680 && mouseY <= 830)
+    // Botao JOGAR
+    if (mouseX >= 650 && mouseX <= 1270 &&
+        mouseY >= 660 && mouseY < 800)
         return 1;
 
-    // Botão SAIR
-    if (mouseX >= 640 && mouseX <= 1280 &&
-        mouseY >= 835 && mouseY <= 990)
+    // Botao SOBRE
+    if (mouseX >= 650 && mouseX <= 1270 &&
+        mouseY >= 800 && mouseY < 915)
+        return 2;
+
+    // Botao SAIR
+    if (mouseX >= 650 && mouseX <= 1270 &&
+        mouseY >= 915 && mouseY <= 1030)
         return 3;
 
     return 0;

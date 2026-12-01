@@ -117,6 +117,7 @@ int main() {
     float botaoTamanho = 60;
 
     bool noMenu = true;
+    bool naTelaSobre = false;
     bool mostrandoInfo = false;
     bool portalLiberado = false;
     bool naTelaBoss = false;
@@ -171,21 +172,37 @@ int main() {
             }
             else if (evento.type == ALLEGRO_EVENT_MOUSE_BUTTON_DOWN) {
 
-                if (noMenu) {
+
+                if (noMenu && !naTelaSobre) {
 
                     int opcao = clicarMenu(evento.mouse.x, evento.mouse.y);
+                    printf("Opcao clicada: %d\n", opcao);
 
                     if (opcao == 1) {
                         noMenu = false;
                         al_destroy_bitmap(imagemMenu);
                         imagemMenu = NULL;
+
                         if (FASE_INICIAL > 1) {
                             faseExtra = entrarFase(FASE_INICIAL, &jogador);
                             isRodando = faseExtra != 0;
                         }
                     }
+                    else if (opcao == 2) {
+                        naTelaSobre = true;
+                    }
                     else if (opcao == 3) {
                         isRodando = false;
+                    }
+
+                }
+                else if (naTelaSobre) {
+
+                    // Botao VOLTAR AO MENU
+                    if (evento.mouse.x >= 700 && evento.mouse.x <= 1220 &&
+                        evento.mouse.y >= 820 && evento.mouse.y <= 970) {
+
+                        naTelaSobre = false;
                     }
 
                 }
@@ -295,11 +312,71 @@ int main() {
             }
         }
 
-        if (noMenu) {
+
+        if (naTelaSobre) {
+
+            al_clear_to_color(al_map_rgb(5, 12, 35));
+
+            // Painel principal
+            al_draw_filled_rectangle(
+                360, 190, 1560, 890,
+                al_map_rgb(15, 30, 65)
+            );
+
+            // Borda do painel
+            al_draw_rectangle(
+                360, 190, 1560, 890,
+                al_map_rgb(0, 200, 255), 5
+            );
+
+            // Titulo
+            al_draw_text(
+                fonteTitulo,
+                al_map_rgb(0, 220, 255),
+                960, 250,
+                ALLEGRO_ALIGN_CENTER,
+                "SOBRE O ERA QUEST"
+            );
+
+            al_draw_multiline_text(
+                fonte,
+                al_map_rgb(255, 255, 255),
+                960, 370,
+                1000, 55,
+                ALLEGRO_ALIGN_CENTER,
+                "Era Quest e um jogo de plataforma e aventura que combina exploracao,\n"
+                "desafios e aprendizado em uma jornada por diferentes periodos da historia.\n"
+                "Nele, acompanhamos Nox, um personagem que embarca em uma missao atraves\n"
+                "de diferentes eras, enfrentando obstaculos, descobrindo curiosidades e\n"
+                "superando desafios ao longo do caminho."
+            );
+
+            // Botao VOLTAR
+            al_draw_filled_rectangle(
+                700, 820, 1220, 970,
+                al_map_rgb(10, 65, 120)
+            );
+
+            al_draw_rectangle(
+                700, 820, 1220, 970,
+                al_map_rgb(0, 220, 255), 5
+            );
+
+            al_draw_text(
+                fonteTitulo,
+                al_map_rgb(255, 255, 255),
+                960, 865,
+                ALLEGRO_ALIGN_CENTER,
+                "VOLTAR"
+            );
+
+        }
+        else if (noMenu) {
 
             desenharMenu(imagemMenu);
 
         }
+
         else if (naGameOver || naVitoria) {
 
             gameover_desenhar(&telaFim);
