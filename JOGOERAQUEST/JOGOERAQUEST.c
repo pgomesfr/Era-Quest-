@@ -10,6 +10,7 @@
 #include "gameover.h"
 #include "jogador.h"
 #include "fase.h"
+#include "objetivos.h"
 
 /* Para testar: mude para 2 ou 3 e o botao JOGAR abre direto nessa fase.
    Antes de entregar, volte para 1. */
@@ -119,6 +120,7 @@ int main() {
     bool noMenu = true;
     bool naTelaSobre = false;
     bool mostrandoInfo = false;
+    bool mostrandoObjetivos = false;
     bool portalLiberado = false;
     bool naTelaBoss = false;
     int faseExtra = 0; /* 0 = fase 1; 2 ou 3 = fases seguintes */
@@ -180,6 +182,7 @@ int main() {
 
                     if (opcao == 1) {
                         noMenu = false;
+                        mostrandoObjetivos = (FASE_INICIAL == 1);
                         al_destroy_bitmap(imagemMenu);
                         imagemMenu = NULL;
 
@@ -205,6 +208,13 @@ int main() {
                         naTelaSobre = false;
                     }
 
+                }
+                else if (mostrandoObjetivos) {
+                    if (evento.mouse.button == 1 &&
+                        clicarObjetivos(evento.mouse.x, evento.mouse.y)) {
+
+                        mostrandoObjetivos = false;
+                    }
                 }
                 else if (mostrandoInfo &&
                     evento.mouse.x >= botaoX && evento.mouse.x <= botaoX + botaoTamanho &&
@@ -253,7 +263,7 @@ int main() {
                 }
             }
             else if (evento.type == ALLEGRO_EVENT_TIMER) {
-                if (!noMenu && !mostrandoInfo && !naTelaBoss && !naVitoria && !naGameOver) {
+                if (!noMenu && !mostrandoInfo && !mostrandoObjetivos && !naTelaBoss && !naVitoria && !naGameOver) {
                     ALLEGRO_KEYBOARD_STATE teclado;
                     al_get_keyboard_state(&teclado);
 
@@ -406,6 +416,9 @@ int main() {
             }
 
             jogadorDesenhar(&jogador, nox);
+            if (mostrandoObjetivos) {
+                desenharObjetivos(fonteTitulo, fonte);
+            }
 
             if (portalLiberado) {
                 al_draw_text(fonteTitulo, al_map_rgb(255, 255, 255), 960, 40, ALLEGRO_ALIGN_CENTER, "Portal liberado! Vá até ele.");
