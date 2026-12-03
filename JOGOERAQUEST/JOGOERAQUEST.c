@@ -16,7 +16,7 @@
 
 /* Para testar: mude para 2 ou 3 e o botao JOGAR abre direto nessa fase.
    Antes de entregar, volte para 1. */
-#define FASE_INICIAL 3
+#define FASE_INICIAL 1
 
 
 static Plataforma plataformas[] = {
@@ -62,9 +62,9 @@ int main() {
     al_register_event_source(fila, al_get_timer_event_source(timer));
 
     /* So ficam na memoria as imagens da fase em uso */
-    ALLEGRO_BITMAP* cenario = al_load_bitmap("cenario.jpeg");
-    ALLEGRO_BITMAP* nox = al_load_bitmap("nox.png");
-    ALLEGRO_BITMAP* reliquia = al_load_bitmap("reliquia.png");
+    ALLEGRO_BITMAP* cenario = NULL;
+    ALLEGRO_BITMAP* nox = NULL;
+    ALLEGRO_BITMAP* reliquia = NULL;
     ALLEGRO_BITMAP* icone = al_load_bitmap("era_quest.ico");
     ALLEGRO_BITMAP* imagemMenu = NULL;
 
@@ -105,14 +105,6 @@ int main() {
     float reliquiaY = 0;
     bool reliquiaColetada = false;
 
-    if (reliquia) {
-        Plataforma base = plataformas[PLATAFORMA_RELIQUIA];
-        reliquiaOriginalLargura = al_get_bitmap_width(reliquia);
-        reliquiaOriginalAltura = al_get_bitmap_height(reliquia);
-        reliquiaAltura = reliquiaOriginalAltura * (reliquiaLargura / reliquiaOriginalLargura);
-        reliquiaX = base.x + (base.w - reliquiaLargura) / 2;
-        reliquiaY = base.y - reliquiaAltura;
-    }
 
     Plataforma portal = { 1600, 800, 190, 200 };
 
@@ -141,8 +133,12 @@ int main() {
 
     while (isRodando) {
         ALLEGRO_EVENT evento;
-        al_wait_for_event(fila, NULL);
-        while (al_get_next_event(fila, &evento)) {
+        bool redesenhar = false;
+        al_wait_for_event(fila, &evento);
+        do {
+            if (evento.type == ALLEGRO_EVENT_TIMER ||
+                evento.type == ALLEGRO_EVENT_DISPLAY_EXPOSE)
+                redesenhar = true;
 
             if ((naGameOver || naVitoria) &&
                 evento.type != ALLEGRO_EVENT_DISPLAY_CLOSE &&
@@ -158,8 +154,6 @@ int main() {
                     naTelaBoss = false;
                     faseExtra = 0;
                     faseFinalizar();
-                    if (!cenario) cenario = al_load_bitmap("cenario.jpeg");
-                    if (!reliquia) reliquia = al_load_bitmap("reliquia.png");
                     jogadorResetar(&jogador, 200, 1000 - ALTURA_NOX);
 
                     gameover_destroy(&telaFim);
@@ -194,6 +188,29 @@ int main() {
                         mostrandoObjetivos = (FASE_INICIAL == 1);
                         al_destroy_bitmap(imagemMenu);
                         imagemMenu = NULL;
+
+                        nox = al_load_bitmap("nox.png");
+                        if (!nox) {
+                            printf("Erro ao carregar nox.png\n");
+                            isRodando = false;
+                            break;
+                        }
+
+                        if (FASE_INICIAL == 1) {
+                            cenario = al_load_bitmap("cenario.jpeg");
+                            reliquia = al_load_bitmap("reliquia.png");
+                            if (!cenario || !reliquia) {
+                                printf("Erro ao carregar imagens da fase 1\n");
+                                isRodando = false;
+                                break;
+                            }
+                            Plataforma base = plataformas[PLATAFORMA_RELIQUIA];
+                            reliquiaOriginalLargura = al_get_bitmap_width(reliquia);
+                            reliquiaOriginalAltura = al_get_bitmap_height(reliquia);
+                            reliquiaAltura = reliquiaOriginalAltura * (reliquiaLargura / reliquiaOriginalLargura);
+                            reliquiaX = base.x + (base.w - reliquiaLargura) / 2;
+                            reliquiaY = base.y - reliquiaAltura;
+                        }
 
                         if (FASE_INICIAL > 1) {
                             faseExtra = entrarFase(FASE_INICIAL, &jogador);
@@ -273,6 +290,11 @@ int main() {
                 }
             }
             else if (evento.type == ALLEGRO_EVENT_TIMER) {
+                if (naTelaBoss && perdeuCombate()) {
+                    naTelaBoss = false;
+                    naGameOver = true;
+                    finalizarCombate();
+                }
                 if (!noMenu && !mostrandoInfo && !mostrandoObjetivos && !naTelaBoss && !naVitoria && !naGameOver) {
                     ALLEGRO_KEYBOARD_STATE teclado;
                     al_get_keyboard_state(&teclado);
@@ -302,6 +324,8 @@ int main() {
                             Plataforma areaReliquia = { reliquiaX, reliquiaY, reliquiaLargura, reliquiaAltura };
                             if (colide(jogador.x, jogador.y, LARGURA_NOX, ALTURA_NOX, areaReliquia)) {
                                 reliquiaColetada = true;
+                                al_destroy_bitmap(reliquia);
+                                reliquia = NULL;
                                 adicionarPontos(100);
                                 mostrandoInfo = true;
                             }
@@ -325,12 +349,21 @@ int main() {
                     }
                 }
             }
-        }
+        } while (isRodando && al_get_next_event(fila, &evento));
+
+        if (!isRodando) break;
 
         if ((naGameOver || naVitoria) && !telaFimCarregada) {
             const char* imagem = naVitoria ? "vitoria.jpg" : "gameover.jpeg";
 
             faseFinalizar(); /* libera a fase antes de carregar a proxima tela */
+            finalizarCombate();
+            if (cenario) al_destroy_bitmap(cenario);
+            if (reliquia) al_destroy_bitmap(reliquia);
+            if (nox) al_destroy_bitmap(nox);
+            cenario = NULL;
+            reliquia = NULL;
+            nox = NULL;
             telaFimCarregada = gameover_init(&telaFim, imagem, 1920, 1080);
             if (!telaFimCarregada) {
                 printf("Erro ao carregar %s\n", imagem);
@@ -346,6 +379,8 @@ int main() {
             }
         }
 
+
+        if (!redesenhar) continue;
 
         if (naTelaSobre) {
 
