@@ -179,6 +179,7 @@
     <ClCompile Include="gameover.c" />
     <ClCompile Include="JOGOERAQUEST.c" />
     <ClCompile Include="menu.c" />
+    <ClCompile Include="objetivos.c" />
   </ItemGroup>
   <ItemGroup>
     <None Include="packages.config" />
@@ -190,6 +191,7 @@
     <Image Include="era_quest.ico" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="objetivos.h" />
     <ClInclude Include="combate.h" />
     <ClInclude Include="fase.h" />
     <ClInclude Include="jogador.h" />

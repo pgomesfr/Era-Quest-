@@ -23,9 +23,10 @@ static bool proximaFaseSolicitada = false;
 static int faseAtual = 1;
 static ALLEGRO_BITMAP* spriteBoss = NULL;
 static ALLEGRO_BITMAP* cenarioBoss = NULL; /* pertence a fase, nao destruir aqui */
+static ALLEGRO_BITMAP* noxCombate = NULL;
 static ALLEGRO_BITMAP* spriteNox = NULL;   /* pertence ao main, nao destruir aqui */
 
-/* Bosses animados (fases 2 e 3). Cada linha do sprite sheet e uma animacao. */
+/* Bosses animados. Cada linha do sprite sheet e uma animacao. */
 enum { BOSS_PARADO, BOSS_ATAQUE, BOSS_DANO, BOSS_MORTE };
 
 typedef struct {
@@ -36,12 +37,22 @@ typedef struct {
     float x, y, escala; /* posicao e tamanho na tela */
 } Chefe;
 
+/* T-Rex: dimensoes e quadros provisórios, ajustar ao sprite sheet final. */
+static const Chefe trex = { "T-REX", "trex.png", 256, 192, { 4, 4, 4, 4 }, 1050, 170, 2.5f };
 static const Chefe anubis = { "ANUBIS", "anubis.png", 210, 150, { 9, 9, 3, 6 }, 1130, 190, 3.0f };
 static const Chefe zeus = { "ZEUS", "zeus.png", 230, 170, { 11, 7, 6, 7 }, 1008, -4, 3.8f };
 
 static const Chefe* chefe = &anubis;
 static int animacaoBoss = BOSS_PARADO;
 static double inicioAnimacao = 0;
+static int animacaoNox = BOSS_PARADO;
+static double inicioAnimacaoNox = 0;
+
+static void tocarAnimacaoNox(int animacao) {
+    if (faseAtual != 1) return;
+    animacaoNox = animacao;
+    inicioAnimacaoNox = al_get_time();
+}
 
 typedef struct {
     const char* pergunta;
@@ -50,16 +61,14 @@ typedef struct {
 } Pergunta;
 
 static Pergunta perguntasFase1[] = {
-    {
-        "Em qual periodo terminou a Era Mesozoica?",
-        {"Triassico", "Jurassico", "Cretaceo", "Permiano"},
-        2
-    },
-    {
-        "Qual cientista criou o nome Dinosauria, em 1842?",
-        {"William Buckland", "Richard Owen", "Gideon Mantell", "Charles Darwin"},
-        1
-    }
+    { "Em qual era viveram os dinossauros?",
+      {"Cenozoica", "Mesozoica", "Paleozoica", "Era do Gelo"}, 1 },
+    { "O que atingiu a Terra e causou a extincao dos dinossauros?",
+      {"Um meteoro", "Um raio", "Um tornado", "Uma enchente"}, 0 },
+    { "Em qual pais fica a cratera de Chicxulub?",
+      {"Brasil", "Egito", "Mexico", "Grecia"}, 2 },
+    { "O que significa o nome Dinosauria?",
+      {"Animais gigantes", "Repteis voadores", "Monstros antigos", "Lagartos terriveis"}, 3 }
 };
 
 static Pergunta perguntasFase2[] = {
@@ -95,10 +104,11 @@ static Pergunta perguntasFase3[] = {
 };
 
 static Pergunta* perguntas = perguntasFase1;
-static int totalPerguntas = 2;
+static int totalPerguntas = 4;
 
 /* Com 2 perguntas cada resposta vale 50 de vida; com 3, vale 34 */
 static int dano(void) {
+    if (faseAtual == 1) return 50;
     return (100 + totalPerguntas - 1) / totalPerguntas;
 }
 
@@ -128,13 +138,35 @@ void iniciarCombate(int fase, ALLEGRO_BITMAP* cenarioFase, ALLEGRO_BITMAP* nox) 
     }
     else {
         perguntas = (fase == 2) ? perguntasFase2 : perguntasFase1;
-        totalPerguntas = 2;
-        chefe = &anubis;
+        totalPerguntas = (fase == 1) ? 4 : 2;
+        chefe = (fase == 1) ? &trex : &anubis;
     }
     tocarAnimacao(BOSS_PARADO);
+    tocarAnimacaoNox(BOSS_PARADO);
 
     if (fase == 1) {
-        fundoCombate = al_load_bitmap("boss.jpg");
+        noxCombate = al_load_bitmap("noxCombate.png");
+        if (noxCombate) {
+            printf("Nox carregado: %d x %d\n",
+                al_get_bitmap_width(noxCombate), al_get_bitmap_height(noxCombate));
+        }
+        else {
+            printf("Erro ao carregar noxCombate.png\n");
+        }
+        fundoCombate = al_load_bitmap("cenarioBoss1.jpg");
+        if (!fundoCombate)
+            fundoCombate = al_load_bitmap("cenarioBoss1.png");
+        if (!fundoCombate)
+            printf("Erro ao carregar cenarioBoss1.jpg ou .png\n");
+
+        /* Opcional ate o sprite sheet final estar pronto. */
+        spriteBoss = al_load_bitmap(trex.arquivo);
+        if (spriteBoss && (al_get_bitmap_width(spriteBoss) != 1024 ||
+            al_get_bitmap_height(spriteBoss) != 768)) {
+            al_destroy_bitmap(spriteBoss);
+            spriteBoss = NULL;
+            printf("trex.png: ajustar dimensoes do sprite sheet\n");
+        }
     }
     else {
         spriteBoss = al_load_bitmap(chefe->arquivo);
@@ -158,6 +190,17 @@ void atualizarCombate(ALLEGRO_EVENT* evento) {
 
     if (evento->mouse.button != 1)
         return;
+
+    /* Aguarda o fim das animacoes antes de aceitar outro clique. */
+    if (faseAtual == 1) {
+        double agora = al_get_time();
+        if (noxCombate && animacaoNox != BOSS_PARADO &&
+            agora - inicioAnimacaoNox < 4.0 / 8.0)
+            return;
+        if (spriteBoss && animacaoBoss != BOSS_PARADO &&
+            agora - inicioAnimacao < chefe->frames[animacaoBoss] / 10.0)
+            return;
+    }
 
     if (terminou) {
 
@@ -194,6 +237,7 @@ void atualizarCombate(ALLEGRO_EVENT* evento) {
         return;
 
     if (alternativa == perguntas[perguntaAtual].correta) {
+        tocarAnimacaoNox(BOSS_ATAQUE);
         vidaBoss -= dano();
         tocarAnimacao(BOSS_DANO);
 
@@ -206,11 +250,13 @@ void atualizarCombate(ALLEGRO_EVENT* evento) {
         }
     }
     else {
+        tocarAnimacaoNox(BOSS_DANO);
         vidaNox -= dano();
         tocarAnimacao(BOSS_ATAQUE);
 
         if (vidaNox <= 0) {
             vidaNox = 0;
+            tocarAnimacaoNox(BOSS_MORTE);
             terminou = true;
             venceu = false;
             return;
@@ -230,7 +276,8 @@ static void desenharBoss(void) {
         return;
 
     double tempo = al_get_time() - inicioAnimacao;
-    int frame = (int)(tempo * 10); /* 10 quadros por segundo */
+    float velocidade = (faseAtual == 1 && animacaoBoss == BOSS_PARADO) ? 4.0f : 10.0f;
+    int frame = (int)(tempo * velocidade);
 
     if (animacaoBoss == BOSS_PARADO) {
         frame %= chefe->frames[BOSS_PARADO];
@@ -251,7 +298,29 @@ static void desenharBoss(void) {
         chefe->frameLargura, chefe->frameAltura,
         chefe->x, chefe->y,
         chefe->frameLargura * chefe->escala, chefe->frameAltura * chefe->escala,
-        ALLEGRO_FLIP_HORIZONTAL);
+        faseAtual == 1 ? 0 : ALLEGRO_FLIP_HORIZONTAL);
+}
+
+static void desenharNoxCombate(void) {
+    if (!noxCombate) return;
+    float velocidade = animacaoNox == BOSS_PARADO ? 4.0f : 8.0f;
+    int frame = (int)((al_get_time() - inicioAnimacaoNox) * velocidade);
+    if (animacaoNox == BOSS_PARADO) {
+        frame %= 4;
+    }
+    else if (frame >= 4) {
+        if (animacaoNox == BOSS_MORTE) frame = 3;
+        else {
+            tocarAnimacaoNox(BOSS_PARADO);
+            frame = 0;
+        }
+    }
+    int largura = al_get_bitmap_width(noxCombate) / 4;
+    int altura = al_get_bitmap_height(noxCombate) / 4;
+    float escala = 240.0f / altura;
+    float larguraTela = largura * escala;
+    al_draw_scaled_bitmap(noxCombate, frame * largura, animacaoNox * altura,
+        largura, altura, 450 - larguraTela / 2, 390, larguraTela, 240, 0);
 }
 
 static void desenharCaixa(float x1, float y1, float x2, float y2) {
@@ -259,17 +328,22 @@ static void desenharCaixa(float x1, float y1, float x2, float y2) {
     al_draw_rounded_rectangle(x1, y1, x2, y2, 14, 14, al_map_rgb(120, 80, 30), 5);
 }
 
-/* A fase 1 usa o boss.jpg, que ja traz a interface desenhada.
-   Nas fases 2 e 3 a mesma interface e montada por codigo, nas mesmas posicoes. */
+/* Interface compartilhada pelas tres fases. */
 static void desenharTelaBoss(void) {
-    if (cenarioBoss) {
-        al_draw_scaled_bitmap(cenarioBoss,
-            0, 0, al_get_bitmap_width(cenarioBoss), al_get_bitmap_height(cenarioBoss),
+    ALLEGRO_BITMAP* fundo = (faseAtual == 1) ? fundoCombate : cenarioBoss;
+    if (faseAtual == 1)
+        al_clear_to_color(al_map_rgb(0, 0, 0));
+    if (fundo) {
+        al_draw_scaled_bitmap(fundo,
+            0, 0, al_get_bitmap_width(fundo), al_get_bitmap_height(fundo),
             0, 0, 1920, 1080, 0);
     }
     al_draw_filled_rectangle(0, 0, 1920, 1080, al_map_rgba(0, 0, 0, 120));
 
-    if (spriteNox) {
+    if (faseAtual == 1 && noxCombate) {
+        desenharNoxCombate();
+    }
+    else if (spriteNox) {
         /* primeiro quadro do Nox, parado, olhando para o boss */
         al_draw_scaled_bitmap(spriteNox, 0, 0, 256, 360, 300, 250, 285, 400, 0);
     }
@@ -298,18 +372,7 @@ static void desenharTelaBoss(void) {
 
 void desenharCombate(void) {
 
-    if (faseAtual != 1)
-        desenharTelaBoss();
-
-    if (fundoCombate) {
-        al_draw_scaled_bitmap(
-            fundoCombate,
-            0, 0,
-            al_get_bitmap_width(fundoCombate),
-            al_get_bitmap_height(fundoCombate),
-            0, 0, 1920, 1080, 0
-        );
-    }
+    desenharTelaBoss();
 
     al_draw_filled_rectangle(
         290, 118,
@@ -405,6 +468,9 @@ bool jogadorVenceu(void) {
 }
 
 bool perdeuCombate(void) {
+    if (faseAtual == 1 && noxCombate && terminou && !venceu &&
+        animacaoNox == BOSS_MORTE && al_get_time() - inicioAnimacaoNox < 0.65)
+        return false;
     return terminou && !venceu;
 }
 
@@ -413,6 +479,9 @@ bool solicitouProximaFase(void) {
 }
 
 void finalizarCombate(void) {
+
+    if (noxCombate) al_destroy_bitmap(noxCombate);
+    noxCombate = NULL;
 
     if (fundoCombate)
         al_destroy_bitmap(fundoCombate);
