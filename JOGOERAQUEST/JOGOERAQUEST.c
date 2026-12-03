@@ -14,7 +14,7 @@
 
 /* Para testar: mude para 2 ou 3 e o botao JOGAR abre direto nessa fase.
    Antes de entregar, volte para 1. */
-#define FASE_INICIAL 1
+#define FASE_INICIAL 2
 
 static Plataforma plataformas[] = {
     {342, 385, 289, 85},
@@ -278,8 +278,10 @@ int main() {
                             naGameOver = true;
                         }
                         else if (resultado == FASE_BOSS) {
+                            faseFinalizar();
+
                             naTelaBoss = true;
-                            iniciarCombate(faseExtra, faseCenario(), nox);
+                            iniciarCombate(faseExtra, NULL, nox);
                         }
                     }
                     else {
