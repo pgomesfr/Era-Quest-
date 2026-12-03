@@ -16,17 +16,17 @@ void desenharMenu(ALLEGRO_BITMAP* imagemMenu) {
 
 int clicarMenu(int mouseX, int mouseY) {
 
-    // Botao JOGAR
+    // botao jogar
     if (mouseX >= 650 && mouseX <= 1270 &&
         mouseY >= 660 && mouseY < 800)
         return 1;
 
-    // Botao SOBRE
+    // botao sobre
     if (mouseX >= 650 && mouseX <= 1270 &&
         mouseY >= 800 && mouseY < 915)
         return 2;
 
-    // Botao SAIR
+    // botao sair
     if (mouseX >= 650 && mouseX <= 1270 &&
         mouseY >= 915 && mouseY <= 1030)
         return 3;

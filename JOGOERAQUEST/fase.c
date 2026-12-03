@@ -9,8 +9,8 @@ static ALLEGRO_BITMAP* imagens[MAX_RELIQUIAS] = { NULL };
 static bool coletada[MAX_RELIQUIAS];
 static const DadosFase* fase = NULL;
 static int totalColetadas = 0;
-static int reliquiaAberta = -1; /* -1 = nenhum painel aberto */
-static int reliquiaPendente = -1; /* coletada no ar, esperando o Nox pousar */
+static int reliquiaAberta = -1; 
+static int reliquiaPendente = -1; 
 
 #define PAINEL_X 360
 #define PAINEL_Y 190
@@ -55,7 +55,7 @@ bool faseIniciar(const DadosFase* dados, Jogador* j) {
 
 ResultadoFase faseAtualizar(Jogador* j, bool esquerda, bool direita, bool pular) {
     if (reliquiaAberta >= 0)
-        return FASE_CONTINUA; /* jogo pausado enquanto le */
+        return FASE_CONTINUA; 
 
     jogadorAtualizar(j, esquerda, direita, pular, fase->plataformas, fase->totalPlataformas);
 
@@ -74,8 +74,7 @@ ResultadoFase faseAtualizar(Jogador* j, bool esquerda, bool direita, bool pular)
         }
     }
 
-    /* O painel so abre com o Nox no chao: se abrisse no meio do pulo, ele
-       voltaria a cair assim que fechasse, sem tempo para desviar */
+    
     if (reliquiaPendente >= 0) {
         if (j->pisandonochao) {
             reliquiaAberta = reliquiaPendente;

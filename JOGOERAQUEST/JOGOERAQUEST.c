@@ -14,8 +14,7 @@
 #include "audio.h"
 #include "pontuacao.h"
 
-/* Para testar: mude para 2 ou 3 e o botao JOGAR abre direto nessa fase.
-   Antes de entregar, volte para 1. */
+
 #define FASE_INICIAL 1
 
 
@@ -35,7 +34,7 @@ static Plataforma plataformas[] = {
 #define PLATAFORMA_RELIQUIA 4
 #define LARGURA_RELIQUIA 100
 
-/* Entra na fase 2 ou 3. Retorna o numero da fase ou 0 se faltar algum arquivo. */
+
 static int entrarFase(int numero, Jogador* j) {
     const DadosFase* dados = (numero == 2) ? &dadosFase2 : &dadosFase3;
     return faseIniciar(dados, j) ? numero : 0;
@@ -61,7 +60,7 @@ int main() {
     al_register_event_source(fila, al_get_mouse_event_source());
     al_register_event_source(fila, al_get_timer_event_source(timer));
 
-    /* So ficam na memoria as imagens da fase em uso */
+    /* imagem na memoria se estiver usando*/
     ALLEGRO_BITMAP* cenario = NULL;
     ALLEGRO_BITMAP* nox = NULL;
     ALLEGRO_BITMAP* reliquia = NULL;
@@ -81,7 +80,7 @@ int main() {
     ALLEGRO_FONT* fonteScore = al_load_ttf_font("C:/Windows/Fonts/arial.ttf", 22, 0);
     ALLEGRO_FONT* fonteTitulo = al_load_ttf_font("C:/Windows/Fonts/arialbd.ttf", 40, 0);
 
-    /* Menu e game over sao telas grandes: so ficam carregados enquanto aparecem */
+    /* menu so usa memoria caso estiver na tela*/
     imagemMenu = al_load_bitmap("menu.png");
 
     if (!imagemMenu) {
@@ -89,8 +88,7 @@ int main() {
         return -1;
     }
 
-    /* A mesma estrutura serve para o game over e para a vitoria:
-       as duas sao uma imagem com um botao que volta ao menu */
+    /* game over na memoria so se tiver em uso */
     TelaGameOver telaFim = { 0 };
     bool telaFimCarregada = false;
 
@@ -123,7 +121,7 @@ int main() {
     bool mostrandoObjetivos = false;
     bool portalLiberado = false;
     bool naTelaBoss = false;
-    int faseExtra = 0; /* 0 = fase 1; 2 ou 3 = fases seguintes */
+    int faseExtra = 0; 
     bool naVitoria = false;
     bool naGameOver = false;
 
@@ -227,7 +225,7 @@ int main() {
                 }
                 else if (naTelaSobre) {
 
-                    // Botao VOLTAR AO MENU
+                    
                     if (evento.mouse.x >= 700 && evento.mouse.x <= 1220 &&
                         evento.mouse.y >= 820 && evento.mouse.y <= 970) {
 
@@ -260,7 +258,7 @@ int main() {
                         finalizarCombate();
 
                         if (faseExtra == 0) {
-                            /* terminou a fase 1: libera as imagens dela */
+                            /* terminou a fase 1 libera as imagens  */
                             if (cenario) al_destroy_bitmap(cenario);
                             if (reliquia) al_destroy_bitmap(reliquia);
                             cenario = NULL;
@@ -273,7 +271,7 @@ int main() {
                             isRodando = faseExtra != 0;
                         }
                         else {
-                            /* derrotou Zeus: fim de jogo com vitoria */
+                            /* derrotou Zeus fim de jogo com vitoria */
                             faseExtra = 0;
                             faseFinalizar();
                             naVitoria = true;
@@ -371,7 +369,7 @@ int main() {
             }
 
             if (naVitoria) {
-                /* posicao do botao VOLTE AO MENU na imagem de vitoria */
+               
                 telaFim.btn_x1 = 1920 * 0.311f;
                 telaFim.btn_x2 = 1920 * 0.691f;
                 telaFim.btn_y1 = 1080 * 0.853f;
@@ -386,19 +384,19 @@ int main() {
 
             al_clear_to_color(al_map_rgb(5, 12, 35));
 
-            // Painel principal
+           
             al_draw_filled_rectangle(
                 360, 190, 1560, 890,
                 al_map_rgb(15, 30, 65)
             );
 
-            // Borda do painel
+          
             al_draw_rectangle(
                 360, 190, 1560, 890,
                 al_map_rgb(0, 200, 255), 5
             );
 
-            // Titulo
+            
             al_draw_text(
                 fonteTitulo,
                 al_map_rgb(0, 220, 255),
@@ -420,7 +418,7 @@ int main() {
                 "superando desafios ao longo do caminho."
             );
 
-            // Botao VOLTAR
+           
             al_draw_filled_rectangle(
                 700, 820, 1220, 970,
                 al_map_rgb(10, 65, 120)
