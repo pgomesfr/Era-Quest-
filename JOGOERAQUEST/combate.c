@@ -40,7 +40,7 @@ typedef struct {
 /* T-Rex: dimensoes e quadros provisórios, ajustar ao sprite sheet final. */
 static const Chefe trex = { "T-REX", "trex.png", 256, 192, { 4, 4, 4, 4 }, 1050, 170, 2.5f };
 static const Chefe anubis = { "ANUBIS", "anubis.png", 210, 150, { 9, 9, 3, 6 }, 1130, 190, 3.0f };
-static const Chefe zeus = { "ZEUS", "zeus.png", 230, 170, { 11, 7, 6, 7 }, 1008, -4, 3.8f };
+static const Chefe zeus = { "ZEUS", "zeus.png", 192, 192, { 4, 4, 4, 4 }, 1100, 230, 2.3f };
 
 static const Chefe* chefe = &anubis;
 static int animacaoBoss = BOSS_PARADO;
@@ -49,7 +49,6 @@ static int animacaoNox = BOSS_PARADO;
 static double inicioAnimacaoNox = 0;
 
 static void tocarAnimacaoNox(int animacao) {
-    if (faseAtual != 1) return;
     animacaoNox = animacao;
     inicioAnimacaoNox = al_get_time();
 }
@@ -72,19 +71,17 @@ static Pergunta perguntasFase1[] = {
 };
 
 static Pergunta perguntasFase2[] = {
-    {
-        "Qual orgao o vaso de Duamutef, com cabeca de chacal, protegia?",
-        {"Figado", "Pulmoes", "Estomago", "Intestinos"},
-        2
-    },
-    {
-        "Na pesagem do coracao, ele era comparado com o que?",
-        {"Um escaravelho de ouro", "A pena de Maat", "Um vaso canopico", "A coroa do farao"},
-        1
-    }
+    { "Qual orgao o vaso de Duamutef protegia?",
+      {"Figado", "Pulmoes", "Estomago", "Intestinos"}, 2 },
+    { "Na pesagem do coracao, ele era comparado com o que?",
+      {"Um escaravelho de ouro", "A pena de Maat", "Um vaso canopico", "A coroa do farao"}, 1 },
+    { "Qual animal era representado na cabeca de Duamutef?",
+      {"Chacal", "Falcao", "Leao", "Crocodilo"}, 0 },
+    { "Qual parte do corpo era pesada no ritual egipcio?",
+      {"Estomago", "Pulmao", "Figado", "Coracao"}, 3 }
 };
 
-/* Uma pergunta para cada reliquia da fase */
+/* Seis perguntas sobre as reliquias da fase 3 */
 static Pergunta perguntasFase3[] = {
     {
         "Na tecnica das figuras negras, como as figuras aparecem no vaso?",
@@ -100,16 +97,22 @@ static Pergunta perguntasFase3[] = {
         "O gladio, encontrado na fase, era a espada curta de quais soldados?",
         {"Romanos", "Egipcios", "Persas", "Vikings"},
         0
-    }
+    },
+    { "Qual era a cor da argila nos vasos de figuras negras?",
+      {"Azul", "Avermelhada", "Verde", "Branca"}, 1 },
+    { "Como os hoplitas se posicionavam na falange?",
+      {"Separados", "Em barcos", "Lado a lado", "A cavalo"}, 2 },
+    { "Que tipo de arma era o gladio?",
+      {"Uma lanca", "Um arco", "Um machado", "Uma espada curta"}, 3 }
 };
 
 static Pergunta* perguntas = perguntasFase1;
 static int totalPerguntas = 4;
 
-/* Com 2 perguntas cada resposta vale 50 de vida; com 3, vale 34 */
+/* Fases 1 e 2: dois acertos/erros; fase 3: tres. */
 static int dano(void) {
-    if (faseAtual == 1) return 50;
-    return (100 + totalPerguntas - 1) / totalPerguntas;
+    if (faseAtual <= 2) return 50;
+    return 34; /* tres respostas esgotam 100 de vida */
 }
 
 static void tocarAnimacao(int animacao) {
@@ -133,18 +136,18 @@ void iniciarCombate(int fase, ALLEGRO_BITMAP* cenarioFase, ALLEGRO_BITMAP* nox) 
     spriteNox = nox;
     if (fase == 3) {
         perguntas = perguntasFase3;
-        totalPerguntas = 3;
+        totalPerguntas = 6;
         chefe = &zeus;
     }
     else {
         perguntas = (fase == 2) ? perguntasFase2 : perguntasFase1;
-        totalPerguntas = (fase == 1) ? 4 : 2;
+        totalPerguntas = 4;
         chefe = (fase == 1) ? &trex : &anubis;
     }
     tocarAnimacao(BOSS_PARADO);
     tocarAnimacaoNox(BOSS_PARADO);
 
-    if (fase == 1) {
+    {
         noxCombate = al_load_bitmap("noxCombate.png");
         if (noxCombate) {
             printf("Nox carregado: %d x %d\n",
@@ -153,6 +156,8 @@ void iniciarCombate(int fase, ALLEGRO_BITMAP* cenarioFase, ALLEGRO_BITMAP* nox) 
         else {
             printf("Erro ao carregar noxCombate.png\n");
         }
+    }
+    if (fase == 1) {
         fundoCombate = al_load_bitmap("cenarioBoss1.jpg");
         if (!fundoCombate)
             fundoCombate = al_load_bitmap("cenarioBoss1.png");
@@ -169,6 +174,14 @@ void iniciarCombate(int fase, ALLEGRO_BITMAP* cenarioFase, ALLEGRO_BITMAP* nox) 
         }
     }
     else {
+        if (fase == 2) {
+            fundoCombate = al_load_bitmap("cenarioBoss2.jpg");
+            if (!fundoCombate) printf("Erro ao carregar cenarioBoss2.jpg\n");
+        }
+        if (fase == 3) {
+            fundoCombate = al_load_bitmap("cenarioBoss3.jpg");
+            if (!fundoCombate) printf("Erro ao carregar cenarioBoss3.jpg\n");
+        }
         spriteBoss = al_load_bitmap(chefe->arquivo);
         if (!spriteBoss)
             printf("Erro ao carregar %s\n", chefe->arquivo);
@@ -192,7 +205,7 @@ void atualizarCombate(ALLEGRO_EVENT* evento) {
         return;
 
     /* Aguarda o fim das animacoes antes de aceitar outro clique. */
-    if (faseAtual == 1) {
+    {
         double agora = al_get_time();
         if (noxCombate && animacaoNox != BOSS_PARADO &&
             agora - inicioAnimacaoNox < 4.0 / 8.0)
@@ -276,7 +289,7 @@ static void desenharBoss(void) {
         return;
 
     double tempo = al_get_time() - inicioAnimacao;
-    float velocidade = (faseAtual == 1 && animacaoBoss == BOSS_PARADO) ? 4.0f : 10.0f;
+    float velocidade = ((faseAtual == 1 || faseAtual == 3) && animacaoBoss == BOSS_PARADO) ? 4.0f : 10.0f;
     int frame = (int)(tempo * velocidade);
 
     if (animacaoBoss == BOSS_PARADO) {
@@ -320,7 +333,7 @@ static void desenharNoxCombate(void) {
     float escala = 240.0f / altura;
     float larguraTela = largura * escala;
     al_draw_scaled_bitmap(noxCombate, frame * largura, animacaoNox * altura,
-        largura, altura, 450 - larguraTela / 2, 390, larguraTela, 240, 0);
+        largura, altura, 450 - larguraTela / 2, faseAtual == 1 ? 390 : (faseAtual == 2 ? 410 : 420), larguraTela, 240, 0);
 }
 
 static void desenharCaixa(float x1, float y1, float x2, float y2) {
@@ -330,7 +343,7 @@ static void desenharCaixa(float x1, float y1, float x2, float y2) {
 
 /* Interface compartilhada pelas tres fases. */
 static void desenharTelaBoss(void) {
-    ALLEGRO_BITMAP* fundo = (faseAtual == 1) ? fundoCombate : cenarioBoss;
+    ALLEGRO_BITMAP* fundo = (fundoCombate) ? fundoCombate : cenarioBoss;
     if (faseAtual == 1)
         al_clear_to_color(al_map_rgb(0, 0, 0));
     if (fundo) {
@@ -340,7 +353,7 @@ static void desenharTelaBoss(void) {
     }
     al_draw_filled_rectangle(0, 0, 1920, 1080, al_map_rgba(0, 0, 0, 120));
 
-    if (faseAtual == 1 && noxCombate) {
+    if (noxCombate) {
         desenharNoxCombate();
     }
     else if (spriteNox) {
@@ -468,7 +481,7 @@ bool jogadorVenceu(void) {
 }
 
 bool perdeuCombate(void) {
-    if (faseAtual == 1 && noxCombate && terminou && !venceu &&
+    if (noxCombate && terminou && !venceu &&
         animacaoNox == BOSS_MORTE && al_get_time() - inicioAnimacaoNox < 0.65)
         return false;
     return terminou && !venceu;
