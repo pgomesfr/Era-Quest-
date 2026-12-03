@@ -180,6 +180,8 @@
     <ClCompile Include="JOGOERAQUEST.c" />
     <ClCompile Include="menu.c" />
     <ClCompile Include="objetivos.c" />
+    <ClCompile Include="audio.c" />
+    <ClCompile Include="pontuacao.c" />
   </ItemGroup>
   <ItemGroup>
     <None Include="packages.config" />
@@ -191,12 +193,14 @@
     <Image Include="era_quest.ico" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="audio.h" />
     <ClInclude Include="objetivos.h" />
     <ClInclude Include="combate.h" />
     <ClInclude Include="fase.h" />
     <ClInclude Include="jogador.h" />
     <ClInclude Include="gameover.h" />
     <ClInclude Include="menu.h" />
+    <ClInclude Include="pontuacao.h" />
     <ClInclude Include="resource.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

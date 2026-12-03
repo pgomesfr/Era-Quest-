@@ -2,6 +2,7 @@
 #include <allegro5/allegro_primitives.h>
 #include <allegro5/allegro_image.h>
 #include "fase.h"
+#include "pontuacao.h"
 
 static ALLEGRO_BITMAP* cenario = NULL;
 static ALLEGRO_BITMAP* imagens[MAX_RELIQUIAS] = { NULL };
@@ -68,6 +69,7 @@ ResultadoFase faseAtualizar(Jogador* j, bool esquerda, bool direita, bool pular)
             colide(j->x, j->y, LARGURA_NOX, ALTURA_NOX, areaReliquia(i))) {
             coletada[i] = true;
             totalColetadas++;
+            adicionarPontos(100);
             reliquiaPendente = i;
         }
     }

@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdbool.h>
 #include "combate.h"
+#include "pontuacao.h"
 #include <allegro5/allegro.h>
 #include <allegro5/allegro_primitives.h>
 #include <allegro5/allegro_image.h>
@@ -40,7 +41,7 @@ typedef struct {
 /* T-Rex: dimensoes e quadros provisórios, ajustar ao sprite sheet final. */
 static const Chefe trex = { "T-REX", "trex.png", 256, 192, { 4, 4, 4, 4 }, 1050, 170, 2.5f };
 static const Chefe anubis = { "ANUBIS", "anubis.png", 210, 150, { 9, 9, 3, 6 }, 1130, 190, 3.0f };
-static const Chefe zeus = { "ZEUS", "zeus.png", 192, 192, { 4, 4, 4, 4 }, 1100, 230, 2.3f };
+static const Chefe zeus = { "ZEUS", "zeus.png", 128, 128, { 4, 4, 4, 4 }, 1100, 230, 3.45f };
 
 static const Chefe* chefe = &anubis;
 static int animacaoBoss = BOSS_PARADO;
@@ -250,6 +251,7 @@ void atualizarCombate(ALLEGRO_EVENT* evento) {
         return;
 
     if (alternativa == perguntas[perguntaAtual].correta) {
+        adicionarPontos(200);
         tocarAnimacaoNox(BOSS_ATAQUE);
         vidaBoss -= dano();
         tocarAnimacao(BOSS_DANO);

@@ -11,10 +11,13 @@
 #include "jogador.h"
 #include "fase.h"
 #include "objetivos.h"
+#include "audio.h"
+#include "pontuacao.h"
 
 /* Para testar: mude para 2 ou 3 e o botao JOGAR abre direto nessa fase.
    Antes de entregar, volte para 1. */
-#define FASE_INICIAL 2
+#define FASE_INICIAL 3
+
 
 static Plataforma plataformas[] = {
     {342, 385, 289, 85},
@@ -69,8 +72,13 @@ int main() {
         al_set_display_icon(display, icone);
         al_destroy_bitmap(icone);
     }
+    if (!iniciarAudio()) {
+        printf("Erro ao iniciar o audio!\n");
+    }
+    carregarHiScore();
 
     ALLEGRO_FONT* fonte = al_load_ttf_font("C:/Windows/Fonts/arial.ttf", 30, 0);
+    ALLEGRO_FONT* fonteScore = al_load_ttf_font("C:/Windows/Fonts/arial.ttf", 22, 0);
     ALLEGRO_FONT* fonteTitulo = al_load_ttf_font("C:/Windows/Fonts/arialbd.ttf", 40, 0);
 
     /* Menu e game over sao telas grandes: so ficam carregados enquanto aparecem */
@@ -181,6 +189,7 @@ int main() {
                     printf("Opcao clicada: %d\n", opcao);
 
                     if (opcao == 1) {
+                        resetarPontuacao();
                         noMenu = false;
                         mostrandoObjetivos = (FASE_INICIAL == 1);
                         al_destroy_bitmap(imagemMenu);
@@ -229,6 +238,7 @@ int main() {
                     atualizarCombate(&evento);
 
                     if (solicitouProximaFase()) {
+                        adicionarPontos(faseExtra == 0 ? 500 : faseExtra == 2 ? 750 : 1000);
                         naTelaBoss = false;
                         finalizarCombate();
 
@@ -292,6 +302,7 @@ int main() {
                             Plataforma areaReliquia = { reliquiaX, reliquiaY, reliquiaLargura, reliquiaAltura };
                             if (colide(jogador.x, jogador.y, LARGURA_NOX, ALTURA_NOX, areaReliquia)) {
                                 reliquiaColetada = true;
+                                adicionarPontos(100);
                                 mostrandoInfo = true;
                             }
                         }
@@ -462,6 +473,17 @@ int main() {
             }
         }
 
+        if (!naTelaSobre && fonteScore) {
+            al_draw_filled_rectangle(20, 15, 260, noMenu ? 50 : 80,
+                al_map_rgba(0, 0, 0, 200));
+            if (!noMenu) {
+                al_draw_textf(fonteScore, al_map_rgb(255, 255, 255),
+                    30, 20, 0, "SCORE: %06d", obterPontuacao());
+            }
+            al_draw_textf(fonteScore, al_map_rgb(255, 215, 0),
+                30, noMenu ? 20 : 48, 0, "HI-SCORE: %06d", obterHiScore());
+        }
+
         al_flip_display();
     }
     finalizarCombate();
@@ -473,11 +495,14 @@ int main() {
     if (nox) al_destroy_bitmap(nox);
     if (reliquia) al_destroy_bitmap(reliquia);
     if (fonte) al_destroy_font(fonte);
+    if (fonteScore) al_destroy_font(fonteScore);
     if (fonteTitulo) al_destroy_font(fonteTitulo);
     if (imagemMenu) al_destroy_bitmap(imagemMenu);
     al_destroy_timer(timer);
     al_destroy_event_queue(fila);
     al_destroy_display(display);
+    finalizarAudio();
+    salvarHiScore();
 
     return 0;
 }
