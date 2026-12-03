@@ -295,6 +295,17 @@ int main() {
                         }
 
                         if (portalLiberado && colide(jogador.x, jogador.y, LARGURA_NOX, ALTURA_NOX, portal)) {
+
+                            if (cenario) {
+                                al_destroy_bitmap(cenario);
+                                cenario = NULL;
+                            }
+
+                            if (reliquia) {
+                                al_destroy_bitmap(reliquia);
+                                reliquia = NULL;
+                            }
+
                             naTelaBoss = true;
                             iniciarCombate(1, NULL, nox);
                         }
